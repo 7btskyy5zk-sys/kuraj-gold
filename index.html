@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07152e">
+<title>КУРАЖ GOLD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#163c70,#07152e 65%);color:#fff;font-family:Arial,sans-serif;min-height:100vh}
+header{text-align:center;padding:25px 12px}
+h1{color:#ffd76a;letter-spacing:3px;margin:5px;font-size:30px}
+.sub{color:#a9d8ff;font-size:12px;letter-spacing:4px}
+.balance{margin:12px auto;padding:15px;background:#102d50;border:1px solid #d6ae55;border-radius:16px;max-width:330px;color:#ffd76a;font-size:21px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+button{border:1px solid #4e9ed5;border-radius:12px;padding:13px 5px;background:#12375c;color:white;font-weight:bold}
+button.active,button:hover{background:#d6aa43;color:#10203a}
+main{padding:12px}
+.panel{display:none;background:#102c4d;border:1px solid #3676a7;border-radius:18px;padding:20px;margin-bottom:15px;box-shadow:0 0 20px #1675ad33}
+.panel.active{display:block}
+h2{color:#ffd76a;text-align:center;margin-top:0}
+.circle{width:180px;height:180px;border:9px solid #d7b24e;border-radius:50%;margin:20px auto;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 0 25px #49bfff66}
+.circle strong{font-size:35px;color:#ffd76a}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #4e9ed5;background:#071a31;color:white;margin:10px 0}
+.action{width:100%;background:linear-gradient(90deg,#d9a83b,#ffe18b);color:#172844;border:0;margin-top:10px}
+.card{padding:15px;margin:10px 0;background:#173c60;border:1px solid #4b8db8;border-radius:12px;text-align:center}
+.snow{position:fixed;inset:0;pointer-events:none;opacity:.3;background-image:radial-gradient(white 1px,transparent 1px);background-size:35px 35px;z-index:-1}
+footer{text-align:center;color:#8fb7d8;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="snow"></div>
+<header>
+<div class="sub">ЗИМНЯЯ КОЛЛЕКЦИЯ</div>
+<h1>КУРАЖ GOLD</h1>
+<div class="balance">💰 Баланс: <span id="balance">Загрузка...</span></div>
+</header>
+<nav>
+<button class="active" onclick="tab('upgrade',this)">⚡ Апгрейд</button>
+<button onclick="tab('shop',this)">🛒 Покупка</button>
+<button onclick="tab('inventory',this)">🎒 Инвентарь</button>
+<button onclick="tab('bonus',this)">🎁 Бонусы</button>
+<button onclick="tab('promo',this)">🎟 Промокод</button>
+<button onclick="tab('profile',this)">👤 Кабинет</button>
+</nav>
+<main>
+<section class="panel active" id="upgrade">
+<h2>⚡ АПГРЕЙД</h2>
+<div class="circle"><strong id="chance">0%</strong><span>ШАНС УСПЕХА</span></div>
+<input id="bet" type="number" placeholder="Сумма ставки">
+<button class="action" onclick="upgrade()">ПОПРОБОВАТЬ УДАЧУ</button>
+<p id="upgradeResult" style="text-align:center"></p>
+</section>
+<section class="panel" id="shop">
+<h2>🛒 МАГАЗИН</h2>
+<div class="card">❄️ Скоро здесь появится коллекция скинов</div>
+</section>
+<section class="panel" id="inventory">
+<h2>🎒 ИНВЕНТАРЬ</h2>
+<div id="items">Загрузка...</div>
+</section>
+<section class="panel" id="bonus">
+<h2>🎁 БОНУСЫ</h2>
+<div class="card">Бонусная система скоро будет доступна</div>
+</section>
+<section class="panel" id="promo">
+<h2>🎟 ПРОМОКОД</h2>
+<input id="promoCode" placeholder="Введите промокод">
+<button class="action" onclick="alert('Проверка промокодов появится после подключения сервера')">АКТИВИРОВАТЬ</button>
+</section>
+<section class="panel" id="profile">
+<h2>👤 ЛИЧНЫЙ КАБИНЕТ</h2>
+<div id="profileInfo">Загрузка...</div>
+</section>
+</main>
+<footer>КУРАЖ GOLD • WINTER EDITION</footer>
+<script>
+let user={};
+function tab(id,btn){
+document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+btn.classList.add('active');
+}
+async function load(){
+try{
+let r=await fetch('/api/me');
+if(!r.ok)throw Error();
+user=await r.json();
+document.getElementById('balance').textContent=Number(user.balance).toLocaleString('ru-RU');
+document.getElementById('items').textContent=JSON.stringify(user.inv||[]);
+document.getElementById('profileInfo').textContent='ID: '+(user.user_id||'—')+' | Баланс: '+user.balance;
+}catch(e){
+document.getElementById('balance').textContent='—';
+document.getElementById('items').textContent='Сервер пока не подключён';
+document.getElementById('profileInfo').textContent='Ожидается подключение сервера';
+}
+}
+async function upgrade(){
+let bet=Number(document.getElementById('bet').value);
+if(!bet||bet<=0){alert('Введите сумму ставки');return}
+try{
+let r=await fetch('/api/upgrade',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bet})});
+let d=await r.json();
+document.getElementById('upgradeResult').textContent=d.message||d.result||'Раунд завершён';
+load();
+}catch(e){document.getElementById('upgradeResult').textContent='Сервер не подключён';}
+}
+load();
+</script>
+</body>
+</html>
